@@ -116,6 +116,14 @@ Apply every rule under **All Files** in addition to the rules below.
 
 - Prefer existing telemetry names and taxonomy before introducing new event names, layers, feature areas, or parameter keys.
 
+## PPDesignKit
+
+### MUST
+
+- Treat `PPDesignKit` as the company-wide design kit. Limit its scope to design tokens, UI primitives, and components with stable semantics across products. Keep product-specific presets, layouts, content, and workflows in the owning app or feature.
+- Reuse existing tokens, components, and configuration. Require a concrete cross-product need or an established company design standard before adding a token, component, variant, factory, or public configuration option. Keep the implementation, public API, and supported variants as small as the shared requirement allows.
+- Keep component-specific defaults in the owning shared component. Expose a semantic text factory on `PPTextConfiguration` only when it represents a company design role whose defaults should evolve together across products.
+
 ## Presentation Layer Files
 
 Apply every rule under **All Files** in addition to the rules below.

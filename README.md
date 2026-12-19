@@ -12,7 +12,9 @@ This keeps the shared rules in one remote source of truth. If the shared guidanc
 
 ## 公司级 UI 性能测试速查
 
-[Planist UI 测试规范](Standards/UITesting.md)适用于所有产品。先选用户动作，再确定要测的指标、测试条件和判定方法。一个动作可以产生多项测量，每项测量都可以独立检查版本回归。
+> **本节仅为中文摘要，所有规定均以[英文正式规范](Standards/UITesting.md)为准。**
+
+Planist UI 测试规范适用于所有产品。先选用户动作，再确定要测的指标、测试条件和判定方法。一个动作可以产生多项测量，每项测量都可以独立检查版本回归。
 
 ### 先说明测什么
 

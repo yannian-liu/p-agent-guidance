@@ -1,121 +1,125 @@
 # Planist UI Testing Standard
 
-For everyday changes, test the affected user action with typical data. Verify the result and measure how long the user waits. Expand coverage when risk increases or a release approaches.
+Test the affected action with typical data. Verify the outcome and measure how long the user waits. Expand coverage for risky changes and before release.
 
 [When to run](#development-and-handover) · [What to measure](#3-measure-what-the-user-experiences) · [How to decide](#decide-each-run)
 
-These are Planist defaults for all products. Before testing, specify the scenario, device, sample count, targets and any hard limits. Existing project requirements, including stricter limits and required runs, stay in force until explicitly changed.
+These are Planist defaults informed by platform guidance. Before testing, specify the required cases, devices, data, sample counts, metrics, targets and any hard limits. Existing project requirements remain in force until explicitly changed.
 
 ## 1. Make data scale reproducible
 
-Use a typical workload for everyday checks. For collections, record both **matching items** and **total stored items**. Choose realistic counts for the product. Keep the seed, ordering, starting position and display settings reproducible.
+Record both **matching items** and **total stored items**. Choose realistic product sizes. Fix the seed, ordering, starting position and display settings. Seed both views for switching. Include empty and small collections if behavior differs.
 
-| Workload | What to change | What it reveals |
+| Workload | Change | Compare with |
 | --- | --- | --- |
-| Typical | Use a representative collection | Everyday response time |
-| Long history | Keep the same matches and add unrelated records | Whether work grows with the whole store |
-| Dense collection | Keep the large total and increase matches | Whether showing the first screen depends on every match |
-
-Include empty or small collections when behavior differs. When switching between populated views, seed both sides.
+| Typical | Use representative data | The agreed target |
+| Long history | Keep the exact matches and add unrelated records | Typical |
+| Dense collection | Keep the large total and increase matches | Long history |
 
 ### Bound the cost of scale
 
-On the same build and device, compare history with typical use, then dense data with history. Set an acceptable extra delay for each affected step. Check both the added delay and the absolute target. Keep first use separate from repeats.
-
-If performance drops sharply, try intermediate sizes and trace the work. Prioritize visible content, defer offscreen work and verify that scrolling deeper still works.
+Use the same build and device. Set an allowance for extra wait in each comparison. Also check the absolute target under load. If performance drops sharply, try intermediate sizes, trace the work, prioritize visible content and verify deeper scrolling.
 
 ## 2. Exercise real interactions and assert outcomes
 
 - Check existing coverage first. Use the full app for entry, routing and integration. Use a fixture host for controlled data, state variations and isolated timing. Keep test data, clocks and probes in test support.
-- Exercise the real input and check the destination, content or recovery. Perform the next action and verify its effect. A visible control may still be unusable.
-- For scrolling and paging, check which content moved, where it settled and whether the next tap works. Include flicks, reversals, deep positions and updates during motion where relevant.
-- Label the host. Measure in the full app when integration affects timing. Reuse the same routing check when only fixture data changes.
+- Use real input, verify the destination or recovery and perform the next action on the intended item.
+- For scrolling and paging, verify what moved, where it settled and whether the next action works. Cover flicks, reversals, deep positions and updates during motion where relevant.
+- Record the host and scope. Component measurements cover only that component. Measure in the full app when integration affects timing. Reuse routing checks when only data changes.
 
 ## 3. Measure what the user experiences
 
+Name the feedback, correct result and next action before testing. A spinner can acknowledge input. Only the requested content or outcome counts as the result.
+
 | Measure | Start → end | How to judge |
 | --- | --- | --- |
-| First response | Trigger → first meaningful visible feedback, including animation onset | Default target for a discrete action is **≤ 100 ms**. See [Apple on responsiveness](https://developer.apple.com/documentation/xcode/understanding-hangs-in-your-app). |
-| Continuous motion | First eligible movement → settling after release | Check input lag and hitches at the observed refresh rate. |
-| Animation duration | First motion → visual completion | Compare with the intended timing. Investigate unexpected overruns. |
-| Handoff | Agreed visual cue → correct content appears | Count only extra waiting. Confirmed overlap means zero wait. |
-| Usability | Correct content appears → next action accepted | Try the action immediately and verify its effect on the right item. |
+| First response | Trigger → first meaningful visible feedback | Default **≤ 100 ms** for discrete actions. See [Apple on responsiveness](https://developer.apple.com/documentation/xcode/understanding-hangs-in-your-app). |
+| Continuous motion | First eligible movement or animation onset → settling | Check input lag and hitches at the actual refresh rate. |
+| Animation duration | First motion → visual completion | Compare with design and check unintended overrun. |
+| Handoff | Agreed visual cue → correct content appears | Count extra wait. Record zero only if content was already visible at the cue. |
+| Usability | Correct content appears → next action accepted | Try immediately and verify the effect. |
 
-Projects set separate targets for motion, overrun, handoff and usability. Measure the full time from trigger to usable result directly. Adding overlapping intervals can overstate the wait.
+Set separate targets for applicable steps. If feedback comes early, also limit the wait for a usable result. Allow for designed animation time. Measure the total directly from trigger to usability because intervals can overlap.
 
 ### Pick the right trigger
 
-Use the actual release for a release-activated tap or click, the press for a press action, recognition for a long press and activation for keyboard or assistive input. Never subtract an estimated hold time. For a drag, start at the first eligible movement.
+Use release for release-activated taps and clicks, press for press actions, recognition for long presses, activation for keyboard or assistive input and eligible movement for drags. Never subtract an estimated hold time. For a discrete transition, the same first-response target applies to animation onset even if a highlight appears earlier.
 
 ### Observe motion and transitions
 
-A filter might start moving after 70 ms, animate for 300 ms and reveal the correct list 20 ms after settling. Judge **70 ms** as first response and **20 ms** as handoff. Review the intended duration and Reduce Motion separately under [UI/UX](../AGENTS.md#presentation-layer-files).
+A filter starts moving 70 ms after release, animates for 300 ms and shows the list 20 ms after settling. First response is **70 ms** and handoff is **20 ms**. Review the intended 300 ms and Reduce Motion under [UI/UX](../AGENTS.md#presentation-layer-files).
 
-Check actual frames during motion. A frame lasts about 16.7 ms at 60 Hz and 8.3 ms at 120 Hz. Account for changes in cadence. A late sampling callback alone cannot prove a visible stall. Apply [Apple's hitch guidance](https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app) only to the corresponding system metric. Mark an unobserved interval as unknown.
+Check frames throughout motion. Follow the observed cadence (about 16.7 ms at 60 Hz, 8.3 ms at 120 Hz). A late callback alone cannot prove a hitch. Use [platform hitch guidance](https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app) only for the matching metric.
 
 ### Keep evidence comparable
 
-Use a monotonic clock and record how each event was observed. Label estimates and proxies clearly. Use optimized builds on [physical devices](https://developer.android.com/topic/performance/benchmarking/benchmarking-in-ci) for acceptance. Simulators support functional checks, diagnosis and trends under matching conditions.
+Use a common monotonic clock. A state change alone cannot prove visible feedback. Label proxies. If sampling or automation obscures a required boundary, report missing evidence. Never substitute zero.
+
+For performance acceptance, use [physical devices](https://developer.android.com/topic/performance/benchmarking/benchmarking-in-ci) and [optimized builds](https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests) with the debugger, coverage and sanitizers off. Use simulators for functional checks, diagnosis and trends under matching conditions.
 
 ## 4. Prove the checks can detect failures
 
-When adding or changing a check, test a healthy case and a known failure. For example, delay the handoff without changing the animation. Verify that missing events, an incorrect workload or the wrong test selection cannot produce a pass.
+When adding or changing a check, verify success, failure and missing evidence. For example, delay content after a smooth animation. Distinguish a verified app timeout (failure) from lost observations, the wrong workload or a skipped required test (incomplete).
 
 ## 5. Compare against approved references and report automatically
 
 ### Decide each run
 
-For each metric, ask three independent questions where applicable.
+- **First use.** Restore the defined initial state before each first-use sample. Keep these samples separate from warm repeats.
+- **Latency.** Use the observed time for one trial and the median for a planned group. Keep raw values, counts, misses and worst case. Set a hard ceiling if one slow event can break the task.
+- **Motion.** Use the specified [frame or hitch metric](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-metrics) over the motion interval. Median frame time can hide stalls.
 
-- **Is it fast enough?** Compare with the target. An explicit hard limit applies to every valid sample.
-- **Does more data slow it down?** Compare [added delay](#bound-the-cost-of-scale) with its allowance on the same build.
-- **Did this version regress?** Compare with the approved baseline and tolerance under matching conditions.
+Match the unit, statistic and starting state. Equality meets an upper limit. Check each applicable question independently.
 
-Report the first use, repeat count, median of repeats, worst sample and raw evidence. A slow first use stays visible even if repeats are fast.
-
-<a name="describe-urgency-separately"></a>
+- **Fast enough?** Compare the result with its target. Check every valid observation against any hard ceiling.
+- **Slower with more data?** Compare loaded time minus control time with the [allowed increase](#bound-the-cost-of-scale).
+- **Worse than before?** Check whether performance worsened beyond the approved baseline tolerance.
 
 ### What needs fixing?
 
+<a name="describe-urgency-separately"></a>
+
+Judge each check, then take the first applicable row for the stage. Report all failures and gaps. If samples are missing, leave the group median unassessed. Valid hard-limit breaches still count.
+
 | Result | Evidence | Action |
 | --- | --- | --- |
-| Pass · green | Required checks complete and within limits | Proceed. |
-| Watch · yellow | One missed target with no hard-limit breach | Repeat the same case once under matching conditions. Keep both results. |
-| Fail · red | Wrong result, confirmed freeze that blocks use, any hard-limit breach, median of multiple repeats over target or a reproduced miss | Block and fix. |
-| Incomplete · gray | Required evidence is missing or invalid | Report the gap and obtain evidence before approval. |
+| Fail · red | Wrong outcome, confirmed freeze that blocks use, hard-limit breach, missed group target or confirmed miss on a single trial | Block and fix. |
+| Incomplete · gray | Missing or invalid required evidence, samples or confirmation | Block until verified. |
+| Watch · yellow | A single miss does not recur, or individual repeats exceed the time target while the group meets it | Retain the warning and proceed. |
+| Pass · green | All required checks complete and within limits | Proceed. |
 
-For example, a single 105 ms response against a 100 ms target calls for confirmation. Against an explicit 100 ms hard limit it fails immediately. Recreate the initial state to confirm a first-use miss. If the miss does not recur, keep the warning and proceed. If confirmation cannot run, report incomplete. Never discard a failed run.
+If an ordinary target is based on **one trial** and that trial misses, confirm once under the same conditions. Repeat the control too for load comparisons. A second miss confirms failure. Keep both trials. Never retry individual samples from a group. Automation returns nonzero for Fail or Incomplete.
 
-Automated checks block the stage and return a nonzero status for **Fail** or **Incomplete**. Keep known failures visible even if other evidence is incomplete.
+With a 100 ms target, first use at 105 ms followed by a fresh 90 ms is yellow. Repeats of 85, 90 and 105 ms are yellow with a 90 ms median. A 105 ms median is red. A hard ceiling of 100 ms makes any 105 ms observation red.
 
 ### Collect comparable evidence
 
-Compare each scenario, metric, platform and workload independently. Match device, OS, build configuration, test host, input and measurement method. Compare first use with first use and repeats with repeats. A missing device leaves its own checks incomplete. Keep valid results from other devices.
+Match scenario, data, device, OS, build configuration, host, input and measurement method. Vary only the factor under study. Keep valid results when another device is unavailable.
 
 ### Identify a stable improvement
 
-Set a [baseline and tolerance](https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests) from repeated, comparable device runs. Use the median and observed variation. Propose a tighter baseline when improvement persists beyond normal noise. With no approved baseline, label regression **unassessed** and still check absolute targets and growth. If a baseline is required for the stage, its absence makes that check incomplete.
+Set each baseline and tolerance from comparable device runs and observed variation. Tighten only after sustained improvement beyond noise. Without a comparable baseline, report regression as unassessed. If the stage requires it, mark that check incomplete. Still check speed and scale.
 
 ### Review and apply
 
-CI can propose changes. Review the evidence independently before updating a versioned baseline. Record the revision and supporting runs. Relaxing a limit or baseline requires explicit owner approval.
+CI may propose changes. Independently review evidence before updating versioned baselines. Record the revision and runs. Relaxation requires explicit owner approval.
 
 ## 6. Make performance part of development, review and delivery
 
 ### Coverage and results index
 
-In the project test guide, link each user action to its expected result, named tests, workloads, devices, limits and latest report. Generate this view from existing configuration and run artifacts where possible.
+Link each action to its expected result, tests, workloads, devices, limits and latest report in the project guide. Generate from existing configuration and results where possible.
 
 ### Development and handover
 
-Use [staged testing](https://developer.android.com/training/testing/fundamentals/strategies). Define the required checks for the current stage before running them.
+Use [staged testing](https://developer.android.com/training/testing/fundamentals/strategies). Only checks required for this stage count toward completeness. Never defer a known failure to clear the stage.
 
 | Stage | Checks |
 | --- | --- |
-| Development | Test the affected flow and its timing on a representative device with typical data. For a fix, rerun the original failing or slow case. |
-| Review and handover | Verify affected paths. Include other platforms, inputs and stress cases where the change creates risk. |
-| After merge | Run a short smoke test of core flows. |
-| Nightly | Run the registered platform and workload matrix, including stress cases. |
-| Release candidate | Verify critical journeys on representative physical hardware for each supported platform, including a slower supported device. |
+| Development | Affected flow and timing with typical data on a representative device. Rerun the original failing or slow case for fixes. |
+| Review and handover | Affected paths plus platforms, inputs and stress cases at risk. |
+| After merge | Smoke test of core flows. |
+| Nightly | Registered platform and workload matrix, including stress cases. |
+| Release candidate | Critical journeys on representative hardware for each supported platform, including a slower supported device. |
 
-Publish a short summary and machine-readable results with the revision, test conditions, measurements, limits, decisions and evidence links. List any missing required checks and their impact. Checks scheduled for a later stage do not block the current one.
+Publish a brief summary and machine-readable results with revision, conditions, measurements, limits, decisions, evidence links and missing checks.
